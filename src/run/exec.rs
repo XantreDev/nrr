@@ -3,8 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use color_eyre::Result;
-use std::{env, path::Path, process::Command};
+#[cfg(unix)]
+use std::process::Command;
+use std::{env, path::Path};
 
+#[cfg(windows)]
+use crate::run::util::make_shell_cmd;
 use crate::{
     cli::ExecArgs,
     package_json::PackageJson,
@@ -14,7 +18,13 @@ use crate::{
 use super::util::make_patched_path;
 
 pub fn exec(package_path: &Path, package_data: &PackageJson, args: &ExecArgs) -> Result<()> {
+    #[cfg(windows)]
+    let mut command = make_shell_cmd();
+    #[cfg(windows)]
+    command.arg(&args.executable);
+    #[cfg(unix)]
     let mut command = Command::new(&args.executable);
+
     command.args(&args.args);
 
     if let Some(env_file) = &args.env_file {
